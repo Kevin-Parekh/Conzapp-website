@@ -21,12 +21,16 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.webkit.WebViewAssetLoader;
+import android.webkit.WebResourceResponse;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String SITE = BuildConfig.SITE_URL;
+    private static final String SITE = BuildConfig.LIVE_URL.isEmpty() ? BuildConfig.SITE_URL : BuildConfig.LIVE_URL;
     private static final String HOST = Uri.parse(SITE).getHost();
-    private static final String OFFLINE = "file:///android_asset/offline.html";
+    private static final String DOMAIN = "cztl.in";
+    private WebViewAssetLoader assets;
+    private static final String OFFLINE = "https://appassets.androidplatform.net/assets/offline.html";
 
     private WebView web;
     private SwipeRefreshLayout swipe;
@@ -45,18 +49,27 @@ public class MainActivity extends AppCompatActivity {
         swipe = findViewById(R.id.swipe);
         progress = findViewById(R.id.progress);
 
+        assets = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         s.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         s.setUserAgentString(s.getUserAgentString() + " ConzappApp/" + BuildConfig.VERSION_NAME);
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return assets.shouldInterceptRequest(req.getUrl());
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 return handle(req.getUrl());
@@ -102,7 +115,8 @@ public class MainActivity extends AppCompatActivity {
 
         Uri deep = getIntent() != null ? getIntent().getData() : null;
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(deep != null && HOST.equals(deep.getHost()) ? deep.toString() : SITE);
+        else if (deep != null && deep.getFragment() != null) web.loadUrl(SITE + "#" + deep.getFragment());
+        else web.loadUrl(SITE);
     }
 
     /** Opens own site in the app; WhatsApp, phone, email and other sites in their own apps. */
@@ -113,6 +127,11 @@ public class MainActivity extends AppCompatActivity {
         if (scheme.equals("retry")) { web.loadUrl(SITE); return true; }
         if ((scheme.equals("https") || scheme.equals("http")) && (host.equals(HOST) || host.equals("www." + HOST))) {
             return false;
+        }
+        if (host.equals(DOMAIN) || host.equals("www." + DOMAIN)) {
+            String frag = uri.getFragment();
+            web.loadUrl(SITE + (frag != null ? "#" + frag : ""));
+            return true;
         }
         try {
             Intent i;
@@ -135,7 +154,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri d = intent.getData();
-        if (d != null && HOST.equals(d.getHost())) web.loadUrl(d.toString());
+        if (d != null) web.loadUrl(SITE + (d.getFragment() != null ? "#" + d.getFragment() : ""));
     }
 
     @Override

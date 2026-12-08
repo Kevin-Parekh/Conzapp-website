@@ -3,7 +3,7 @@ name: Build Android App
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'website/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,6 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Conzapp App v1.0.${{ github.run_number }}
-          body: Install Conzapp.apk on Android. Website content updates load live from cztl.in, no reinstall needed.
+          body: Install Conzapp.apk on Android. Includes the latest website from the website/ folder.
           files: Conzapp.apk
           make_latest: true

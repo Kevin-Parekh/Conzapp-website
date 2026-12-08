@@ -10,7 +10,9 @@ android {
         targetSdk 35
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
         versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
-        buildConfigField "String", "SITE_URL", "\"https://cztl.in/\""
+        buildConfigField "String", "SITE_URL", "\"https://appassets.androidplatform.net/assets/index.html\""
+        // Set LIVE_URL to "https://cztl.in/" once the new site is live there, to load updates without reinstalling
+        buildConfigField "String", "LIVE_URL", "\"\""
     }
     buildFeatures { buildConfig true }
     buildTypes {
@@ -19,6 +21,10 @@ android {
             // Signed with debug key for easy sideloading. Replace with your upload key before Play Store.
             signingConfig signingConfigs.debug
         }
+    }
+    sourceSets {
+        // Bundle the website/ folder inside the app
+        main.assets.srcDirs += ['../../website']
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -31,4 +37,5 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
 }
